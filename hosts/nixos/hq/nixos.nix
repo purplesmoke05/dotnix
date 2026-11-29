@@ -144,7 +144,7 @@ in
             to = 61000;
           }
         ];
-        allowedTCPPorts = [ 53 ]; # DNS / DNS
+        allowedTCPPorts = [ 22 53 ]; # SSH and DNS / SSH と DNS
       };
       ${config.services.tailscale.interfaceName}.allowedUDPPortRanges = [
         {

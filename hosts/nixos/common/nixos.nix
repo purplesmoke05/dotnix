@@ -22,6 +22,16 @@ let
   '';
 in
 {
+  imports = [
+    ({ lib, ... }: {
+      options.my.ssh.extraAllowedAddresses = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Additional source addresses allowed to log in via SSH. / SSH ログインを許可する追加の接続元アドレス。";
+      };
+    })
+  ];
+
   # System Boot Configuration / システム起動構成
   # Boot via systemd-boot with the latest maintained mainline kernel. / systemd-boot と保守中の最新メインラインカーネルで起動を構成。
   boot.loader.systemd-boot.enable = true;
@@ -625,40 +635,44 @@ in
   # nixpkgs.config.packageOverrides removed
 
   # SSH Server / SSH サーバー設定
-  # Restrict access to hotspot and Tailscale with keys only. / 公開鍵のみでホットスポットと Tailscale に限定。
-  services.openssh = {
-    enable = true;
-    settings = {
-      # Disable password auth / パスワード認証を無効化
-      PasswordAuthentication = false;
-      PermitRootLogin = "no";
-      # Enforce public key auth / 公開鍵認証のみ許可
-      PubkeyAuthentication = true;
-      # Disable other authentication / 他方式を無効化
-      KbdInteractiveAuthentication = false;
-      ChallengeResponseAuthentication = false;
+  # Restrict access to hotspot, Tailscale, and configured host addresses with keys only. / 公開鍵のみでホットスポット・Tailscale・追加許可アドレスに限定。
+  services.openssh =
+    let
+      allowedAddresses = [
+        "10.43.0.0/24"
+        "100.64.0.0/10"
+      ] ++ config.my.ssh.extraAllowedAddresses;
+      denyPattern = lib.concatStringsSep "," ([ "*" ] ++ map (addr: "!${addr}") allowedAddresses);
+      allowPattern = lib.concatStringsSep "," allowedAddresses;
+    in
+    {
+      enable = true;
+      openFirewall = false;
+      settings = {
+        # Disable password auth / パスワード認証を無効化
+        PasswordAuthentication = false;
+        PermitRootLogin = "no";
+        # Enforce public key auth / 公開鍵認証のみ許可
+        PubkeyAuthentication = true;
+        # Disable other authentication / 他方式を無効化
+        KbdInteractiveAuthentication = false;
+        ChallengeResponseAuthentication = false;
+      };
+      # Restrict networks / 接続元ネットワークを制限
+      extraConfig = ''
+        # Default deny / 既定で拒否
+        Match Address ${denyPattern}
+          DenyUsers *
+
+        # Allow permitted networks / 許可ネットワークからの接続を許可
+        Match Address ${allowPattern}
+          AllowUsers ${username}
+          PubkeyAuthentication yes
+      '';
     };
-    # Restrict networks / 接続元ネットワークを制限
-    # Hotspot: 10.43.0.0/24, Tailscale: 100.64.0.0/10
-    extraConfig = ''
-      # Default deny / 既定で拒否
-      Match Address *,!10.43.0.0/24,!100.64.0.0/10
-        DenyUsers *
-
-      # Allow hotspot / ホットスポットを許可
-      Match Address 10.43.0.0/24
-        AllowUsers ${username}
-        PubkeyAuthentication yes
-
-      # Allow Tailscale / Tailscale を許可
-      Match Address 100.64.0.0/10
-        AllowUsers ${username}
-        PubkeyAuthentication yes
-    '';
-  };
 
   # Firewall ports / ファイアウォール開放ポート
-  networking.firewall.allowedTCPPorts = [
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
     22 # SSH
   ];
 
