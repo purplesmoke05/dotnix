@@ -6,6 +6,7 @@
     shellAliases = {
       dev = "nix develop $HOME/.nix#";
       claude = "claude --dangerously-skip-permissions";
+      agy = "agy --dangerously-skip-permissions";
     };
     shellInit = ''
       # VSCode shell integration / VSCode シェル統合
