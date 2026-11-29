@@ -9,7 +9,6 @@ in
   # Import hardware definitions and tuning modules. / ハードウェア定義と最適化モジュールを取り込む。
   imports = [
     ./hardware-configuration.nix
-    ./proton-vpn.nix
   ] ++ (with inputs.nixos-hardware.nixosModules; [
     common-cpu-amd
     common-pc-ssd
@@ -45,9 +44,6 @@ in
     "interface-name:wlan-hotspot0"
   ];
   networking.wireless.interfaces = [ "wlp5s0" ];
-
-  hq.protonVpn.enable = true;
-  hq.protonVpn.autoRecover.enable = true;
 
   # Display manager / ディスプレイマネージャー
   # greetd auto-logs into Hyprland and shows tuigreet after logout. GDM pulled in GNOME Shell. / greetd で Hyprland に自動ログインし、ログアウト後は tuigreet を出す。GDM は GNOME Shell 一式を引き込んでいた。
