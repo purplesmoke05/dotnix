@@ -6,21 +6,21 @@
 }:
 
 let
-  version = "1.5.19";
+  version = "1.6.2";
 
   # Release URLs and sha512 hashes from Google's manifest (https://storage.googleapis.com/antigravity-public/antigravity-cli/<version>/manifest.json). / 配布 URL と sha512 ハッシュは Google のリリースマニフェストから取得。
   sources = {
     x86_64-linux = {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.19-6272854199762944/linux-x64/cli_linux_x64.tar.gz";
-      hash = "sha512-oATwztf/Ej/B3+l0DpS2h/H+PWzc9oZEbSaBeRyZB8iv4uDQ3eICKdZexctba0zahHeulCBe08AhJXOECQiOCA==";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.2-6330288968695808/linux-x64/cli_linux_x64.tar.gz";
+      hash = "sha512-OqSeEl4zzD0QrhU07cRNAgOMoRb+ubzpfzuD0eTlgJv6t9XldwxiWvGvd9VXGtzDmeYSHEtygXrask4n6/fa4g==";
     };
     aarch64-linux = {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.19-6272854199762944/linux-arm/cli_linux_arm64.tar.gz";
-      hash = "sha512-oCtrC2tj9ULBma5qklLZFrn8MT4vduCayqcv+twrnMgJfZ7adMqq6YMEqQ+ib6FjG+jYrKLWkTgnUsgzY55kNQ==";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.2-6330288968695808/linux-arm/cli_linux_arm64.tar.gz";
+      hash = "sha512-4RENsl890q2hXe2+idDNf8t2BtWAALAsYWZpkwcsSFOCVkugWdL0iKzvlNJziEDBwfmMv2rf3i6+CJC7ehf8hA==";
     };
     aarch64-darwin = {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.19-6272854199762944/darwin-arm/cli_mac_arm64.tar.gz";
-      hash = "sha512-oh2y5bdyT9HPMbhcB8zVwuoe+HKJgPR0BB40U7n0FcwZBH8SvTWyi3MPBeGDxNAPvEB+OVeGd9UXbkny5soSuw==";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.2-6330288968695808/darwin-arm/cli_mac_arm64.tar.gz";
+      hash = "sha512-KcN9LigJ7qDulvrrV3Pj+/WuUrRK9m82/HiNFFBv4e89ySGaFa/V9y/FT59+f8KDXySyPALw9cIIZkwfKKzTAA==";
     };
   };
 

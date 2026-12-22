@@ -30,6 +30,7 @@
     codex
     opencode
     antigravity-cli # agy: Google Antigravity's terminal agent / agy: Google Antigravity のターミナル用エージェント
+    antigravity-hub # antigravity: Google Antigravity App (2.0 desktop) / antigravity: Google Antigravity App（2.0 デスクトップアプリ）
     confluence-cli
     claude-code
     rtk
