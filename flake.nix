@@ -509,7 +509,11 @@
               };
               ffmpegVariant = "headless";
             }).overrideAttrs (old: {
-              patches = prev.lib.filter (patch: !(prev.lib.hasInfix "openapv" (patch.name or ""))) (old.patches or [ ]);
+              # Fixes from FFmpeg master (24f8e5d, 9b549fe) that release/9.1 does not have yet. The file names carry the CVE ids, which the SBOM records as resolved. / release/9.1 にまだない FFmpeg master の修正（24f8e5d、9b549fe）。ファイル名の CVE 番号を SBOM が「修正済み」として記録する。
+              patches = prev.lib.filter (patch: !(prev.lib.hasInfix "openapv" (patch.name or ""))) (old.patches or [ ]) ++ [
+                ./pkgs/ffmpeg-security/cve-2026-150646.patch
+                ./pkgs/ffmpeg-security/cve-2026-151033.patch
+              ];
               configureFlags = prev.lib.filter (flag: !(prev.lib.hasSuffix "-opengl" flag)) old.configureFlags;
             });
 
