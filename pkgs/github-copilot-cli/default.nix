@@ -8,24 +8,24 @@
 }:
 
 let
-  version = "1.0.112";
+  version = "1.0.129";
 
   sources = {
     x86_64-linux = {
       name = "copilot-linux-x64";
-      hash = "sha256-3+flms8E8Lf1mwJOqdsQGpJGUD6b9xUutmj7sqRpsVE=";
+      hash = "sha256-tQWjImh2VD5fJKIP4AkWuA7OjTSaeOerbTfcs2i934c=";
     };
     aarch64-linux = {
       name = "copilot-linux-arm64";
-      hash = "sha256-SR0YMDUFk1Z13CCYfvDF866Jn4HmbFPVZ62XqLA+UE4=";
+      hash = "sha256-z1REP8GjJPpy6xpalPIvYiJStUv0OvfJ2OiS8VXqZwE=";
     };
     x86_64-darwin = {
       name = "copilot-darwin-x64";
-      hash = "sha256-/aS2ZhJpWJsVRHycbr3paTmkzTLQjWWVqdrW6S0eg/U=";
+      hash = "sha256-QyRClRR6jNNoJjdNWGnSuBu/VP6rJ2MvxUrA3AxtxNs=";
     };
     aarch64-darwin = {
       name = "copilot-darwin-arm64";
-      hash = "sha256-SkpqpiTc63aiPhpT+19k6HoLtaIWGlAX4O33jXCCzmg=";
+      hash = "sha256-J7/nNYA9mzqr/h1WpWRn4ltlExQhnFf3xGV3QtbPE5c=";
     };
   };
 

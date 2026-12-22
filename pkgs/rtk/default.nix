@@ -8,23 +8,23 @@
 }:
 
 let
-  version = "1.2.0";
+  version = "1.4.0";
   sources = {
     x86_64-linux = {
       asset = "rtk-x86_64-unknown-linux-musl.tar.gz";
-      hash = "sha256-cP7ntKVIxD3elMd+IzVVCYGwvC+wE2kdjIEJtb0O2jc=";
+      hash = "sha256-3oS9NCZtC894t6M8lOYDYRrSnfPqz4zCTOxBFGbRQck=";
     };
     aarch64-linux = {
       asset = "rtk-aarch64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-k8Hc03/V/K6Pp3KltcNKMK8UKs5PQIHI+YMZFGt6EKQ=";
+      hash = "sha256-zFfBq+fQh7vMFhFD13VR8QQMoHAS2U2TTRP5209cCfY=";
     };
     x86_64-darwin = {
       asset = "rtk-x86_64-apple-darwin.tar.gz";
-      hash = "sha256-FISub//Q2hgNZUNO7KMuAUqGpuIdz8egAE/oK3uwqbk=";
+      hash = "sha256-+AITmJFwh0yjK0GnGe7r2AYO1M5iXbJyBHFPHv2sy2I=";
     };
     aarch64-darwin = {
       asset = "rtk-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-osQR/6SahZW0CMFR6kfJqBImiSSnbq7svDpQZbAiB/8=";
+      hash = "sha256-/CnASQMm8aFlKD9cq1oz9BhJ8T8bGuyfFj3KtHFccEQ=";
     };
   };
   srcConfig = sources.${stdenv.hostPlatform.system}

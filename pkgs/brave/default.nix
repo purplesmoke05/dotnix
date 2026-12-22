@@ -3,7 +3,7 @@
 { callPackage }:
 
 let
-  version = "1.99.57";
+  version = "1.101.67";
   releaseBase = "https://github.com/brave/brave-browser/releases/download/v${version}";
 in
 callPackage
@@ -14,15 +14,15 @@ callPackage
     archives = {
       aarch64-linux = {
         url = "${releaseBase}/brave-browser_${version}_arm64.deb";
-        hash = "sha256-0F30+KjElAdSRoIMF4l6RpYU+HmTindVfwJf2nvmHbQ=";
+        hash = "sha256-lPCipQbZWgPXERcQofaCxOCc5ji7YlhYaOmOfsBARrI=";
       };
       x86_64-linux = {
         url = "${releaseBase}/brave-browser_${version}_amd64.deb";
-        hash = "sha256-jNFMV/f9bXnf2aJUUBdbVDihsRtWX/XQitmRtwLen9U=";
+        hash = "sha256-LAZfkaFH3Srt2jjkXinUhaEbvx9Q9B5kQHtPQHVJajY=";
       };
       aarch64-darwin = {
         url = "${releaseBase}/Brave-Browser-arm64.dmg";
-        hash = "sha256-kik0sjPd7PpJqdxWKdQEaf2wstWcSVR2l+6g7sQIdxE=";
+        hash = "sha256-LoL9vJ/+9vydXMR9w7fpjde3rZvnGxWoV1pfFuzKwbk=";
       };
     };
 

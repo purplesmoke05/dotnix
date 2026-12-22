@@ -8,15 +8,15 @@
 
 buildNpmPackage rec {
   pname = "pi";
-  version = "1.5.2";
+  version = "1.11.0";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-${version}.tgz";
-    hash = "sha512-mUWI04rqF1Vd/m1q+Ps1XeWsTXEVvRUnsmRa83I3Dzua0Tx5bYS93imeqtIfrXf7PkkaR6ERz+AuQhIJlom5yA==";
+    hash = "sha512-fbrXgetaUwe5gn6rU4KUe5kzqZOzuupjmerbTNCa+0KPtkdJpVUkQEMC1WF93T1zT6qC+oOk961uUFKv24WbPA==";
   };
 
   sourceRoot = "package";
-  npmDepsHash = "sha256-2Myo2zIiIdmPAm4jOH9Yx/ZYL5QBBtgvQ54mwR8D+9Y=";
+  npmDepsHash = "sha256-6OtWeGjxHa5bd0E/cx8oxoe7GobqBzuI2JL7dLAq6A8=";
   dontNpmBuild = true;
   npmInstallFlags = [
     "--ignore-scripts"

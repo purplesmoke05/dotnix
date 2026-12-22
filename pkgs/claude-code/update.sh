@@ -100,6 +100,6 @@ default_nix.write_text(text)
 PY
 
 echo "Verifying updated package..."
-nix build --no-link --no-write-lock-file "${REPO_ROOT}#claude-code"
+nix build --no-link --no-write-lock-file "path:${REPO_ROOT}#claude-code"
 
 echo "Update complete: $manifest_version"
