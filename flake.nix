@@ -337,7 +337,6 @@
             brave = capDrop [ "brave" ] (final.callPackage ./pkgs/brave { });
             vesktop = capDrop [ "vesktop" ] prev.vesktop;
             vscode = capDrop [ "code" ] prev.vscode;
-            loupe = capDrop [ "loupe" ] prev.loupe;
 
             # Bubblewrap rejects inherited capabilities before starting Steam. / Bubblewrap は継承した権限を拒否して Steam 起動前に終了する。
             steam = capDrop [ "steam" ] prev.steam;

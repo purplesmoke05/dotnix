@@ -1,7 +1,6 @@
 { config, lib, pkgs, ... }:
 
 let
-  bladebroSupported = lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.bladebro;
   herdrAppSupported = lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.herdr-app;
   herdrConfig = { soundEnabled }:
     ''
@@ -278,31 +277,14 @@ in
       pi
       worktrunk
     ]
-    ++ lib.optionals bladebroSupported [
-      bladebro
-    ]
     ++ lib.optionals herdrAppSupported [
       herdr-app
     ];
 
-  home.file = lib.mkMerge [
-    # Load Bladebro through Pi's local stdio extension. / Pi のローカル stdio 拡張として Bladebro を読み込む。
-    (lib.mkIf bladebroSupported {
-      ".pi/agent/extensions/bladebro.ts".source = "${pkgs.bladebro}/share/pi/extensions/bladebro.ts";
-    })
-    {
-      # Let Claude Code control Herdr when the user asks for it. / 頼まれたときに Claude Code が Herdr を操作できるようにする。
-      ".claude/skills/herdr/SKILL.md".source = herdrSkill;
-    }
-  ];
-
-  # Protect persistent browser sessions, cookies, and artifacts. / 永続ブラウザセッション・Cookie・成果物を保護する。
-  home.activation.ensureBladebroStateDirectory = lib.mkIf bladebroSupported (
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -d -m 0700 \
-        ${lib.escapeShellArg "${config.home.homeDirectory}/.blade"}
-    ''
-  );
+  home.file = {
+    # Let Claude Code control Herdr when the user asks for it. / 頼まれたときに Claude Code が Herdr を操作できるようにする。
+    ".claude/skills/herdr/SKILL.md".source = herdrSkill;
+  };
 
   # Keep the selected sound profile mutable while Nix owns every profile definition. / 各プロファイル定義を Nix で管理しつつ、選択中の通知音プロファイルは可変に保つ。
   home.activation.initializeHerdrSoundProfile = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
