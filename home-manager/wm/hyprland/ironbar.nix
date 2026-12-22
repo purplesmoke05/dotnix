@@ -422,13 +422,15 @@ let
   # every new CVE goes through the same checks, and anything the judge cannot
   # resolve stays counted.
   vulnStatusJudge = ./nix-vuln-status/judge.py;
-  # Build rules of each FFmpeg version in nixpkgs, read from its source tree.
+  # Build rules of each FFmpeg version in the closure, read from its source tree.
+  # A version without an index has every CVE counted. The two 9.1 entries are
+  # the build hq swaps in (named 9.1.0) and the StreamController build (9.1).
   vulnStatusFfmpegMaps = lib.listToAttrs (map
     (ffmpeg: lib.nameValuePair ffmpeg.version (pkgs.runCommand "nix-vuln-status-ffmpeg-map-${ffmpeg.version}"
       { nativeBuildInputs = [ pkgs.python3 ]; } ''
       python3 -I ${./nix-vuln-status/ffmpeg-map.py} ${ffmpeg.src} > "$out"
     ''))
-    [ pkgs.ffmpeg pkgs.ffmpeg_8 ]);
+    [ pkgs.ffmpeg pkgs.ffmpeg_8 pkgs.ffmpeg-headless_9_1 pkgs.ffmpeg-streamcontroller ]);
   # SBOM entries that sbomnix leaves without a CPE get one by name. sbomnix
   # only finds metadata for nixpkgs attributes, so fixed builds swapped in by
   # replaceDependencies (hq-private-nix modules/security-swaps.nix), 32-bit
@@ -440,7 +442,7 @@ let
         c = pkg.meta.identifiers.cpeParts;
       in
       lib.nameValuePair pkg.pname "cpe:2.3:${c.part}:${c.vendor}:${c.product}:{version}:${c.update or "*"}:*:*:*:*:*:*")
-    [ pkgs.python3 pkgs.git pkgs.rsync ]);
+    [ pkgs.python3 pkgs.git pkgs.rsync pkgs.openssl pkgs.unbound pkgs.go ]);
   vulnStatusJudgeConfig = pkgs.writeText "nix-vuln-status-judge.json" (builtins.toJSON {
     cpeByName = vulnStatusCpeByName;
     families = [
@@ -489,6 +491,7 @@ let
       pkgs.findutils
       pkgs.jq
       pkgs.nix
+      pkgs.python3
       pkgs.sbomnix
     ];
     text = ''
@@ -559,13 +562,18 @@ let
 
       # sbomnix cannot pass --override-input, so a wrapper flake re-exports the
       # target with public-nix overridden the same way `make switch` does.
+      # NAME-unswapped is the same system without system.replaceDependencies.
       {
         printf '{\n'
         printf '  inputs.target.url = "path:%s";\n' "$flake"
         if [ -n "$public_nix" ]; then
           printf '  inputs.target.inputs.public-nix.url = "path:%s";\n' "$public_nix"
         fi
-        printf '  outputs = { target, ... }: { inherit (target) nixosConfigurations; };\n'
+        printf '  outputs = { target, ... }: { nixosConfigurations = target.nixosConfigurations // {\n'
+        printf '    "%s-unswapped" = target.nixosConfigurations."%s".extendModules {\n' "$config_name" "$config_name"
+        printf '      modules = [ ({ lib, ... }: { system.replaceDependencies.replacements = lib.mkForce [ ]; }) ];\n'
+        printf '    };\n'
+        printf '  }; };\n'
         printf '}\n'
       } > "$work_dir/flake.nix"
       if ! cmp -s "$work_dir/flake.nix" "$wrapper_dir/flake.nix"; then
@@ -595,10 +603,28 @@ let
         exit 1
       fi
 
-      (
-        cd "$work_dir"
-        sbomnix --verbose 0 --exclude-cpe-matching --cdx "$work_dir/sbom.cdx.json" "$toplevel_ref"
-      )
+      run_sbomnix() {
+        mkdir "$work_dir/$1"
+        cd "$work_dir/$1"
+        sbomnix --verbose 0 --exclude-cpe-matching --cdx "$work_dir/$1.cdx.json" "$2"
+      }
+
+      # Packages rewritten by system.replaceDependencies keep only their store
+      # name, so grype would skip them and the count would look too low. The
+      # system before the replacements still has their metadata. Evaluating the
+      # replacements has already built that system.
+      unswapped_ref="path:$wrapper_dir#nixosConfigurations.$config_name-unswapped.config.system.build.toplevel"
+      unswapped="$(nix eval --raw "$unswapped_ref.outPath")"
+      if [ "$unswapped" = "$evaluated" ]; then
+        (run_sbomnix sbom "$toplevel_ref")
+      else
+        (run_sbomnix unswapped "$unswapped_ref") &
+        unswapped_pid=$!
+        (run_sbomnix rewritten "$toplevel_ref")
+        wait "$unswapped_pid"
+        python3 -I ${vulnStatusJudge} restore --sbom "$work_dir/rewritten.cdx.json" \
+          --before "$work_dir/unswapped.cdx.json" --out "$work_dir/sbom.cdx.json"
+      fi
 
       output_path="$(jq -r '[.metadata.component.properties[]? | select(.name == "nix:output_path") | .value][0] // ""' "$work_dir/sbom.cdx.json")"
       if [ "$output_path" != "$expect" ]; then

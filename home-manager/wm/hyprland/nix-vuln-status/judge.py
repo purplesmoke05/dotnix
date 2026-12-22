@@ -1,5 +1,12 @@
 """Judge vulnerability matches one CVE at a time for nix-vuln-status-refresh.
 
+  judge.py restore --sbom SBOM --before BEFORE --out OUT
+      Copies the SBOM. system.replaceDependencies rewrites every package that
+      refers to a replaced one, and the rewritten copy keeps only its store
+      name. Such a component gets its name, version, CPE and patches back from
+      the SBOM of the system before the replacements. A replacement that is
+      itself rewritten is not in that SBOM and gets them from its derivation.
+
   judge.py prepare --config CONFIG --sbom SBOM --out OUT
       Copies the SBOM. A component of a configured family that sbomnix left
       without a CPE gets the family's CPE, so grype matches it too.
@@ -12,7 +19,8 @@
 
         not-built   no build compiles it: the build's own libraries list its
                     components, and the family's source index (ffmpeg-map.py)
-                    says under which conditions each file is compiled
+                    says under which conditions each file is compiled; or
+                    only data of the build is in the closure
         not-called  compiled, but every program linking the build matches a
                     usage profile that cannot reach it
         counted     anything else, including descriptions that name nothing
@@ -432,6 +440,75 @@ def load_config(path):
     return cfg
 
 
+REWRITE = re.compile(r"^nix-store --dump (/nix/store/\S+) \| sed -f rewrite\.sed", re.M)
+IDENTITY = ("name", "version", "purl", "cpe", "description", "licenses", "externalReferences", "pedigree")
+
+
+def show_derivations(paths):
+    """`nix derivation show` for many paths, keyed by the .drv file name."""
+    if not paths:
+        return {}
+    r = subprocess.run(["nix", "--extra-experimental-features", "nix-command", "derivation", "show", "--stdin"],
+                       input="\n".join(paths), stdout=subprocess.PIPE, text=True, check=True)
+    shown = json.loads(r.stdout)
+    # Newer Nix nests the derivations and leaves out the store directory.
+    return {os.path.basename(drv): info for drv, info in shown.get("derivations", shown).items()}
+
+
+def identity(info):
+    """The fields sbomnix would have given a component built by a derivation."""
+    env = info.get("structuredAttrs") or json.loads(info.get("env", {}).get("__json") or "null") or info.get("env", {})
+    name, version = env.get("pname"), env.get("version")
+    if not name or not version:
+        return None
+    patches = env.get("patches") or []
+    cves = [cve for patch in (patches.split() if isinstance(patches, str) else patches)
+            for cve in re.findall(r"CVE-\d{4}-\d+", os.path.basename(str(patch)), re.I)]
+    out = {"name": name, "version": version, "purl": f"pkg:nix/{name}@{version}"}
+    if cves:
+        out["pedigree"] = {"patches": [{"type": "unofficial", "resolves": [{"type": "security", "id": cve.upper()}]}
+                                       for cve in cves]}
+    return out
+
+
+def cmd_restore(args):
+    with open(args.sbom) as f:
+        sbom = json.load(f)
+    with open(args.before) as f:
+        before = json.load(f)
+    refs = [c["bom-ref"] for c in sbom.get("components", []) if c.get("bom-ref", "").endswith(".drv")]
+    originals = {}
+    for drv, info in show_derivations(refs).items():
+        m = REWRITE.search(info.get("env", {}).get("buildCommand", ""))
+        if m:
+            originals[drv] = m.group(1)
+    sources = {prop["value"]: c for c in before.get("components", [])
+               for prop in c.get("properties", []) if prop["name"] == "nix:output_path"}
+    for path in sorted(set(originals.values()) - set(sources)):
+        try:
+            info = next(iter(show_derivations([path]).values()), None)
+        except subprocess.CalledProcessError:
+            info = None
+        source = identity(info) if info else None
+        if source:
+            sources[path] = source
+        else:
+            print(f"{path}: no component or derivation to restore its name from", file=sys.stderr)
+    restored = 0
+    for c in sbom.get("components", []):
+        source = sources.get(originals.get(os.path.basename(c.get("bom-ref", ""))))
+        if not source:
+            continue
+        for key in IDENTITY:
+            c.pop(key, None)
+            if key in source:
+                c[key] = source[key]
+        restored += 1
+    with open(args.out, "w") as f:
+        json.dump(sbom, f)
+    print(json.dumps({"rewritten": len(originals), "restored": restored}))
+
+
 def cmd_prepare(args):
     cfg = load_config(args.config)
     with open(args.sbom) as f:
@@ -485,6 +562,10 @@ def cmd_judge(args):
         r = subprocess.run(["nix-store", "--query", "--referrers", path], capture_output=True, text=True)
         return [p for p in r.stdout.split() if p in closure_set]
 
+    def references(path):
+        r = subprocess.run(["nix-store", "--query", "--references", path], capture_output=True, text=True)
+        return [p for p in r.stdout.split() if p in closure_set and p != path]
+
     inventories, indexes, artifacts = {}, {}, {}
     result = {"judgments": {}, "artifacts": []}
 
@@ -513,6 +594,11 @@ def cmd_judge(args):
         if key in layouts or not family_of(artifact):
             continue
         outs, via = outputs(artifact)
+        if not any(glob.glob(f"{p}/lib/libavcodec.so.*") for p in outs):
+            # Rewritten outputs are separate components, so the programs find
+            # their libraries through their references.
+            outs = outs + [lib for p in outs if glob.glob(f"{p}/bin/ff*") for lib in references(p)
+                           if glob.glob(f"{lib}/lib/libavcodec.so.*")]
         layouts[key] = (outs, via)
         for lib in outs:
             if lib not in inventories and glob.glob(f"{lib}/lib/libavcodec.so.*"):
@@ -586,7 +672,12 @@ def cmd_judge(args):
         key = f"{match['vulnerability']['id']}|{artifact.get('id', '')}"
         try:
             builds, judged = builds_for(fam, artifact)
-            if not judged or not builds:
+            outs = layouts[artifact_key(artifact)][0]
+            if outs and not any(os.path.isdir(f"{p}/{d}") for p in outs for d in ("bin", "lib", "libexec")):
+                # A rewritten library is a component of its own; what is left
+                # of the original build is its data output.
+                verdict, detail = "not-built", "no output with code is in the closure"
+            elif not judged or not builds:
                 verdict, detail = "counted", "no readable build or source index"
             else:
                 desc = description(match)
@@ -611,6 +702,10 @@ def cmd_judge(args):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("restore")
+    r.add_argument("--sbom", required=True)
+    r.add_argument("--before", required=True)
+    r.add_argument("--out", required=True)
     p = sub.add_parser("prepare")
     p.add_argument("--config", required=True)
     p.add_argument("--sbom", required=True)
@@ -621,7 +716,7 @@ def main():
     j.add_argument("--closure", required=True)
     j.add_argument("--out", required=True)
     args = ap.parse_args()
-    {"prepare": cmd_prepare, "judge": cmd_judge}[args.cmd](args)
+    {"restore": cmd_restore, "prepare": cmd_prepare, "judge": cmd_judge}[args.cmd](args)
 
 
 if __name__ == "__main__":
