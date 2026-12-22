@@ -630,6 +630,9 @@ in
   };
   # nixpkgs.config.packageOverrides removed
 
+  # Use patched OpenSSH for system ssh/sshd without overriding pkgs.openssh globally. / pkgs.openssh をグローバル上書きせず、システムの ssh/sshd にのみパッチ版 OpenSSH を使用。
+  programs.ssh.package = pkgs.openssh-patched;
+
   # SSH Server / SSH サーバー設定
   # Restrict access to hotspot, Tailscale, and configured host addresses with keys only. / 公開鍵のみでホットスポット・Tailscale・追加許可アドレスに限定。
   services.openssh =

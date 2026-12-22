@@ -178,11 +178,16 @@
               curl = final.curl_reduced;
             };
 
-            # OpenSSH patch applied across platforms. / OpenSSH に独自パッチを適用。
-            openssh = prev.openssh.overrideAttrs (old: {
+            # OpenSSH patch applied as a separate package so desktop deps (gnupg -> gpgme -> gcr/flatpak/udisks2/gvfs) stay on cache.nixos.org. / デスクトップ依存の連鎖リビルドを避けるため、独自パッチ適用版 OpenSSH は別名で提供。
+            openssh-patched = prev.openssh.overrideAttrs (old: {
               patches = (old.patches or [ ]) ++ [ ./pkgs/ssh/openssh.patch ];
               doCheck = false;
             });
+
+            # mosh hardcodes the ssh binary path at build time, so point it at openssh-patched to read symlinked ~/.ssh/config. / mosh はビルド時に ssh パスを埋め込むため、~/.ssh/config を読めるよう openssh-patched を使う。
+            mosh = prev.mosh.override {
+              openssh = final.openssh-patched;
+            };
 
             # xdg-desktop-portal 1.20.3 USB integration test fails in Nix sandbox
             # (no PipeWire/RealtimeKit). Skip checks to unblock system builds.
