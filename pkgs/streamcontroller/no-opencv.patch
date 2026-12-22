@@ -1,0 +1,254 @@
+--- a/src/backend/DeckManagement/Subclasses/background_video_cache.py
++++ b/src/backend/DeckManagement/Subclasses/background_video_cache.py
+@@ -6,7 +6,8 @@
+ import threading
+ import time
+ from PIL import Image, ImageOps
+-import cv2
++import math
++import imageio
+ from StreamDeck.ImageHelpers import PILHelper
+ import indexed_bzip2 as ibz2
+ from loguru import logger as log
+@@ -27,8 +28,8 @@
+         self.lock = threading.Lock()
+ 
+         self.video_path = video_path
+-        self.cap = cv2.VideoCapture(video_path)
+-        self.n_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
++        self.cap = imageio.get_reader(video_path)
++        self.n_frames = self._count_frames(self.cap)
+         self.cache = {}
+         self.last_decoded_frame = None
+         self.last_frame_index = -1
+@@ -56,6 +57,15 @@
+ 
+         self.do_caching = gl.settings_manager.get_app_settings().get("performance", {}).get("cache-videos", True)
+ 
++    @staticmethod
++    def _count_frames(reader) -> int:
++        if hasattr(reader, "count_frames"):
++            return int(reader.count_frames())
++        length = reader.get_length()
++        if math.isfinite(length):
++            return int(length)
++        return sum(1 for _ in reader)
++
+     def get_tiles(self, n):
+         # Check if cache is available (video may have been closed)
+         if not hasattr(self, 'cache') or self.cache is None:
+@@ -65,7 +75,9 @@
+         tiles = None
+         with self.lock:
+             if self.is_cache_complete():
+-                self.cap.release()
++                if self.cap is not None:
++                    self.cap.close()
++                    self.cap = None
+                 return self.cache.get(n, None)
+             
+             # Otherwise, continue with video capture
+@@ -75,18 +87,18 @@
+             
+             # If the requested frame is before the last decoded one, reset the capture
+             if n < self.last_frame_index:
+-                self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
+                 self.last_frame_index = n - 1
+ 
+             # Decode frames until the nth frame
+-            while self.last_frame_index < n:
+-                success, frame = self.cap.read()
+-                if not success:
++            while self.last_frame_index < n and self.cap is not None:
++                next_index = self.last_frame_index + 1
++                try:
++                    frame = self.cap.get_data(next_index)
++                except (IndexError, StopIteration, EOFError, RuntimeError):
+                     break  # Reached the end of the video
+-                self.last_frame_index += 1
++                self.last_frame_index = next_index
+                 
+-                frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)  
+-                pil_image = Image.fromarray(frame_rgb)
++                pil_image = Image.fromarray(frame)
+ 
+                 # Resize the image
+                 full_sized = self.create_full_deck_sized_image(pil_image)
+@@ -233,7 +245,9 @@
+     def close(self) -> None:
+         import gc
+         with self.lock:
+-            self.cap.release()
++            if self.cap is not None:
++                self.cap.close()
++                self.cap = None
+ 
+         if hasattr(self, 'cache') and self.cache is not None:
+             for n in self.cache:
+--- a/src/backend/DeckManagement/Subclasses/key_video_cache.py
++++ b/src/backend/DeckManagement/Subclasses/key_video_cache.py
+@@ -20,7 +20,8 @@
+ import threading
+ import time
+ from PIL import Image, ImageOps
+-import cv2
++import math
++import imageio
+ from loguru import logger as log
+ import globals as gl
+ 
+@@ -31,8 +32,8 @@
+         self.lock = threading.Lock()
+ 
+         self.video_path = video_path
+-        self.cap = cv2.VideoCapture(video_path)
+-        self.n_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
++        self.cap = imageio.get_reader(video_path)
++        self.n_frames = self._count_frames(self.cap)
+         self.cache = {}
+         self.size = size
+         self.last_decoded_frame = None
+@@ -69,21 +70,22 @@
+ 
+         # If the requested frame is before the last decoded one, reset the capture
+         if n < self.last_frame_index:
+-            with self.lock:
+-                self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
+             self.last_frame_index = n - 1
+ 
+         # Decode frames until the nth frame
+         while self.last_frame_index < n:
++            next_index = self.last_frame_index + 1
+             with self.lock:
+-                success, frame = self.cap.read()
+-            if not success:
+-                break  # Reached the end of the video
+-            self.last_frame_index += 1
++                if self.cap is None:
++                    break
++                try:
++                    frame = self.cap.get_data(next_index)
++                except (IndexError, StopIteration, EOFError, RuntimeError):
++                    break  # Reached the end of the video
++            self.last_frame_index = next_index
+             
+             # Calculate the new height to maintain aspect ratio
+-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+-            pil_image = Image.fromarray(frame_rgb)
++            pil_image = Image.fromarray(frame)
+ 
+             # Fill a 72x72 square completely with the image, keeping the aspect ratio
+             pil_image = ImageOps.fit(pil_image, self.size, Image.Resampling.LANCZOS)
+@@ -98,9 +100,20 @@
+         # Return the last decoded frame if the nth frame is not available
+         return self.cache.get(n, self.last_decoded_frame)
+ 
++    @staticmethod
++    def _count_frames(reader) -> int:
++        if hasattr(reader, "count_frames"):
++            return int(reader.count_frames())
++        length = reader.get_length()
++        if math.isfinite(length):
++            return int(length)
++        return sum(1 for _ in reader)
++
+     def release(self):
+         with self.lock:
+-            self.cap.release()
++            if self.cap is not None:
++                self.cap.close()
++                self.cap = None
+ 
+     def get_video_hash(self) -> str:
+         with self.lock:
+--- a/src/backend/MediaManager.py
++++ b/src/backend/MediaManager.py
+@@ -15,7 +15,6 @@
+ # Import Python modules
+ from copy import copy
+ import os
+-import cv2
+ import imageio
+ import cairosvg
+ from PIL import Image, ImageSequence
+@@ -70,14 +69,12 @@
+             return thumbnail
+ 
+     def generate_video_thumbnail(self, video_path: str) -> Image.Image:
+-        cap = cv2.VideoCapture(video_path)
+-        cap.set(cv2.CAP_PROP_POS_FRAMES, 1)
+-        ret, frame = cap.read()
+-        cap.release()
+-
+-        frame_rgb = cv2.cvtColor(copy(frame), cv2.COLOR_BGR2RGB)
+-        pil_image = Image.fromarray(frame_rgb)
+-        return pil_image
++        with imageio.get_reader(video_path) as reader:
++            try:
++                frame = reader.get_data(1)
++            except (IndexError, EOFError, RuntimeError):
++                frame = reader.get_data(0)
++        return Image.fromarray(frame)
+     
+     def generate_svg_thumbnail(self, file_path):
+         return svg_to_pil(file_path, 1024)
+--- a/src/windows/mainWindow/elements/DeckSettings/BackgroundGroup.py
++++ b/src/windows/mainWindow/elements/DeckSettings/BackgroundGroup.py
+@@ -20,7 +20,6 @@
+ from gi.repository import Gtk, Adw, GLib
+ 
+ # Import Python modules
+-import cv2
+ import threading
+ from loguru import logger as log
+ from math import floor
+--- a/src/windows/mainWindow/elements/DeckSettings/DeckGroup.py
++++ b/src/windows/mainWindow/elements/DeckSettings/DeckGroup.py
+@@ -22,7 +22,6 @@
+ from gi.repository import Gtk, Adw, GLib
+ 
+ # Import Python modules
+-import cv2
+ import threading
+ from loguru import logger as log
+ from math import floor
+--- a/src/windows/mainWindow/elements/DeckSettings/FakeDeckGroup.py
++++ b/src/windows/mainWindow/elements/DeckSettings/FakeDeckGroup.py
+@@ -19,7 +19,6 @@
+ from gi.repository import Gtk, Adw, GLib
+ 
+ # Import Python modules
+-import cv2
+ import threading
+ from loguru import logger as log
+ from math import floor
+--- a/src/windows/mainWindow/elements/PageSettings/BackgroundGroup.py
++++ b/src/windows/mainWindow/elements/PageSettings/BackgroundGroup.py
+@@ -20,7 +20,6 @@
+ from gi.repository import Gtk, Adw, GLib
+ 
+ # Import Python modules
+-import cv2
+ import threading
+ from loguru import logger as log
+ from math import floor
+--- a/src/windows/mainWindow/elements/PageSettings/DeckGroup.py
++++ b/src/windows/mainWindow/elements/PageSettings/DeckGroup.py
+@@ -21,7 +21,6 @@
+ from gi.repository import Gtk, Adw, GLib
+ 
+ # Import Python modules
+-import cv2
+ import threading
+ from loguru import logger as log
+ from math import floor
+--- a/src/windows/mainWindow/elements/Sidebar/elements/ActionConfigurator.py
++++ b/src/windows/mainWindow/elements/Sidebar/elements/ActionConfigurator.py
+@@ -13,7 +13,6 @@
+ along with this program. If not, see <https://www.gnu.org/licenses/>.
+ """
+ # Import gtk modules
+-from cv2 import exp
+ import gi
+ 
+ from GtkHelper.GtkHelper import BackButton, BetterPreferencesGroup

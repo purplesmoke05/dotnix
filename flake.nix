@@ -303,8 +303,12 @@
             # Keep Slither on Python 3.13 because py-evm does not support Python 3.14. / py-evm が Python 3.14 非対応のため Slither は Python 3.13 を使用。
             slither-analyzer = final.python313Packages.slither-analyzer;
 
-            # StreamController package override with local patches. / ローカルパッチ適用版 StreamController。
+            # StreamController package override with local patches (including replacing cv2 with imageio to drop OpenCV). / ローカルパッチ適用版 StreamController（OpenCV 依存を外すため cv2 を imageio へ置換）。
             streamcontroller = capDrop [ "streamcontroller" ] (prev.streamcontroller.overrideAttrs (old: {
+              patches = (old.patches or [ ]) ++ [
+                ./pkgs/streamcontroller/no-opencv.patch
+              ];
+              buildInputs = prev.lib.filter (p: !(prev.lib.hasInfix "opencv" (p.pname or ""))) (old.buildInputs or [ ]);
               nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.perl ];
               postPatch = (old.postPatch or "") + ''
                 perl -0pi -e 's|deck_controller = DeckController\(self, deck\)\n\s*self\.deck_controller\.append\(deck_controller\)|try:\n                deck_controller = DeckController(self, deck)\n            except Exception:\n                log.exception("Failed to initialize deck controller. Skipping deck until reconnect.")\n                try:\n                    deck.close()\n                except Exception:\n                    pass\n                try:\n                    self.reset_all_decks()\n                except Exception:\n                    pass\n                continue\n            self.deck_controller.append(deck_controller)|s' src/backend/DeckManagement/DeckManager.py
@@ -532,8 +536,6 @@
               # FATE would test components this build leaves out. / FATE はこのビルドに入れない部品も試験する。
               doCheck = false;
             });
-            # OpenCV without FFmpeg: nixpkgs' OpenCV still needs FFmpeg 8, which the 2026-11-09 FFmpeg CVEs all reach. StreamController reads key and background videos through OpenCV's GStreamer backend instead, and hints only processes screenshots. / FFmpeg なしの OpenCV。nixpkgs の OpenCV はまだ FFmpeg 8 が必要で、2026-11-09 の FFmpeg の CVE がすべて当たる。StreamController のキーと背景の動画は GStreamer バックエンドで読み、hints はスクリーンショットを処理するだけ。
-            opencv4 = prev.opencv4.override { enableFfmpeg = false; };
 
             # nixpkgs ships typepy 2.0 while these typepy users still require typepy<2, which breaks sbomnix (via df-diskcache and SimpleSQLite) for the vulnerability check. / nixpkgs の typepy 2.0 とこれらの typepy<2 指定が衝突し、脆弱性チェックの sbomnix（df-diskcache・SimpleSQLite 経由）がビルドできないため緩める。
             pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
@@ -549,7 +551,7 @@
                   sqliteschema = relaxTypepy pyPrev.sqliteschema;
                   tabledata = relaxTypepy pyPrev.tabledata;
                 })
-              # StreamController's other FFmpeg users get the same narrow build as OpenCV. / StreamController のほかの FFmpeg 利用者も OpenCV と同じ絞ったビルドを使う。
+              # StreamController's FFmpeg users (including imageio-backed video playback) get the narrow build. / StreamController の FFmpeg 利用者（imageio ベースの動画再生を含む）は絞ったビルドを使う。
               (_pyFinal: pyPrev: {
                 imageio-ffmpeg = pyPrev.imageio-ffmpeg.override { ffmpeg = final.ffmpeg-streamcontroller; };
                 get-video-properties = pyPrev.get-video-properties.override { ffmpeg-headless = final.ffmpeg-streamcontroller; };
