@@ -42,7 +42,7 @@ let
 in
 {
   imports = [
-    ./rofi.nix
+    ./vicinae.nix
     ./ironbar.nix
     ./gtk.nix
     ./wpaperd.nix
@@ -59,7 +59,6 @@ in
     hyprpicker
 
     # Input & clipboard / 入力とクリップボード
-    bemoji
     wl-clipboard
 
     # Audio & media / オーディオとメディア
@@ -928,20 +927,6 @@ in
     })
 
     (pkgs.writeShellApplication {
-      name = "hints-once";
-      runtimeInputs = with pkgs; [ util-linux ];
-      bashOptions = [ "errexit" "nounset" "pipefail" ];
-      text = ''
-        #!/usr/bin/env bash
-        # Single-instance guard using flock on XDG_RUNTIME_DIR / XDG_RUNTIME_DIR で flock による単一実行ガード
-        lock_dir="''${XDG_RUNTIME_DIR:-/run/user/$UID}"
-        lock_file="$lock_dir/hints-overlay.lock"
-        exec ${pkgs.util-linux}/bin/flock -n "$lock_file" \
-          env HINTS_WINDOW_SYSTEM=hyprland ${pkgs.hints}/bin/hints -m hint
-      '';
-    })
-
-    (pkgs.writeShellApplication {
       name = "toggle-japanese-im";
       runtimeInputs = with pkgs; [ fcitx5 ];
       bashOptions = [ "errexit" "nounset" "pipefail" ];
@@ -957,8 +942,6 @@ in
         exec fcitx5-remote -s hazkey
       '';
     })
-
-    # No toggle helpers for hints; keep direct invocation from keybind / hints 用トグルは作成しない
   ];
 
   wayland.windowManager.hyprland = {
@@ -1031,8 +1014,6 @@ in
         [ "QT_WAYLAND_DISABLE_WINDOWDECORATION" "1" ] # Disable Qt decorations / Qt 装飾無効
         [ "NIXOS_OZONE_WL" "1" ] # Force Wayland for Chromium apps / Chromium を Wayland 化
         [ "ELECTRON_OZONE_PLATFORM_HINT" "auto" ]
-        # Declare window system for hints / hints 用にウィンドウシステムを明示
-        [ "HINTS_WINDOW_SYSTEM" "hyprland" ]
       ];
 
       # Animations / アニメーション設定
@@ -1076,9 +1057,9 @@ in
       ];
 
       # Layer rules / レイヤールール
-      # Disable animations for hints overlay. / hints のオーバーレイはアニメーションを無効化。
+      # Disable animations and enable blur for Vicinae. / Vicinae のアニメーションを無効化し、背景ぼかしを有効化。
       layer_rule = [
-        { name = "hints-no-anim"; match = { namespace = "hints"; }; no_anim = true; }
+        { name = "vicinae-overlay"; match = { namespace = "vicinae"; }; blur = true; ignore_alpha = 0; no_anim = true; }
       ];
 
       # Keybindings / キーバインド
@@ -1090,12 +1071,11 @@ in
         (mkBind [ mainMod "SHIFT" ] "F" "hl.dsp.window.fullscreen()")
         (mkBind [ mainMod "SHIFT" ] "P" "hl.dsp.window.pin()")
         (mkBind [ mainMod ] "E" (exec "nautilus"))
-        (mkBind [ "CTRL" ] "4" (exec "rofi -show drun"))
+        (mkBind [ "CTRL" ] "4" (exec "vicinae toggle"))
         (mkBind [ "CTRL" "SHIFT" ] "4" (exec "term-ghostty"))
-        (mkBind [ "CTRL" ] "1" (exec "dev-monitor-term"))
-        (mkBind [ "CTRL" ] "2" (exec "hints-once"))
+        (mkBind [ "CTRL" ] "1" (exec "vicinae deeplink vicinae://launch/core/search-emojis"))
         (mkBind [ mainMod ] "P" "hl.dsp.window.pseudo()")
-        (mkBind [ "CTRL" ] "5" (exec "bemoji -t -c -e -n"))
+        (mkBind [ "CTRL" ] "5" (exec "vicinae deeplink vicinae://launch/clipboard/history"))
 
         # Utility controls / ユーティリティ操作
         (mkBind [ mainMod "SHIFT" ] "c" (exec "hyprpicker --autocopy"))
@@ -1178,37 +1158,6 @@ in
 
   # split-monitor-workspaces Lua package, required as plugins.split-monitor-workspaces. / split-monitor-workspaces の Lua パッケージ。plugins.split-monitor-workspaces として require する。
   xdg.configFile."hypr/plugins/split-monitor-workspaces".source = inputs.split-monitor-workspaces;
-
-  # Hints UI config / Hints UI 設定
-  # Shrink overlay footprint. / オーバーレイを小さく表示。
-  xdg.configFile."hints/config.json" = {
-    text = builtins.toJSON {
-      hints = {
-        hint_height = 22; # Smaller than default 30 / 既定30 から縮小
-        hint_width_padding = 6; # Narrower than default 10 / 既定10 から縮小
-        hint_font_size = 11; # Smaller than default 15 / 既定15 から縮小
-        hint_font_face = "Noto Sans CJK JP"; # JP-friendly font / 日本語でも視認性の良いフォント
-      };
-      backends = { enable = [ "opencv" ]; };
-      overlay_x_offset = 0;
-      overlay_y_offset = -32; # Offset upward by bar height / バー分上へ
-    };
-  };
-
-  # hints daemon service / hintsd サービス
-  systemd.user.services.hintsd = {
-    Unit = {
-      Description = "Hints daemon";
-      After = [ "graphical-session.target" "at-spi-dbus-bus.service" ];
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      ExecStart = "${pkgs.hints}/bin/hintsd";
-      Restart = "on-failure";
-      Environment = [ "HINTS_WINDOW_SYSTEM=hyprland" ];
-    };
-    Install = { WantedBy = [ "graphical-session.target" ]; };
-  };
 
   # Persist browser PiP position and width. / ブラウザ PiP の位置と横幅を永続化。
   systemd.user.services.pip-window-state = {

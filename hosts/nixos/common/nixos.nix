@@ -518,11 +518,11 @@ in
     xwayland.enable = true;
   };
 
-  # uinput for hintsd / hintsd 用に uinput を有効化
+  # uinput for Wayland input synthesis (e.g. dotool in Orca Computer Use) / Wayland 入力合成（Orca Computer Use の dotool 等）向けに uinput を有効化
   hardware.uinput.enable = true;
 
   # AT-SPI bridge / AT-SPI ブリッジ
-  # Required for hintsd accessibility scanning. / hintsd のアクセシビリティ探索に必須。
+  # Required for desktop accessibility trees (e.g. Orca Computer Use). / デスクトップのアクセシビリティツリー（Orca Computer Use 等）に必要。
   services.gnome.at-spi2-core.enable = true;
 
   # System State Version / システム状態バージョン
