@@ -10,6 +10,7 @@
 , sysctl
 , installShellFiles
 , versionCheckHook
+, wayland
 , writableTmpDirAsHomeHook
 ,
 }:
@@ -45,8 +46,7 @@ let
           --filter ./ \
           --filter ./packages/app \
           --filter ./packages/desktop \
-          --filter ./packages/opencode \
-          --filter ./packages/shared \
+          --filter ./packages/cli \
           --ignore-scripts \
           --no-progress \
           --os="*"
@@ -76,14 +76,14 @@ let
       # NOTE: Required else we get errors that our fixed-output derivation references store paths
       dontFixup = true;
 
-      outputHash = "sha256-JLdeDli5XOza6QHHmkx5ZQ5VSz9iToPqAxlPTaHW36c=";
+      outputHash = "sha256-fHHiEJEA9dMuxzTCOZ7NLkZB9eQesHupfhShyvEceVo=";
       outputHashAlgo = "sha256";
       outputHashMode = "recursive";
     };
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "opencode";
-  version = "1.19.5";
+  version = "2.6.7";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -92,30 +92,14 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "anomalyco";
     repo = "opencode";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-tmFnVEBsnLZNuBaSIt7rZYuBV4jf/Ccaq2a6AwjyCec=";
+    hash = "sha256-pkiPyOek0zTL6rzXarDC2mvJOozJckXx/H6IpHxELoc=";
   };
 
-  postPatch =
-    # Relax Bun version check to be a warning instead of an error
-    ''
-      substituteInPlace packages/script/src/index.ts \
-        --replace-fail \
-        'throw new Error(`This script requires bun@''${expectedBunVersionRange}' \
-        'console.warn(`Warning: This script requires bun@''${expectedBunVersionRange}'
-    ''
-    # Skip smoke test
-    + ''
-      substituteInPlace packages/opencode/script/build.ts \
-        --replace-fail \
-        'if (item.os === process.platform && item.arch === process.arch && !item.abi)' \
-        'if (false)'
-    ''
-    # Disable code splitting: Bun 1.4.x emits broken compiled bundles with splitting enabled,
-    # crashing every prompt in SystemPrompt.environment (anomalyco/opencode #48965, #49262).
-    + ''
-      substituteInPlace packages/opencode/script/build.ts \
-        --replace-fail 'splitting: true' 'splitting: false'
-    '';
+  # Bun code splitting can break compiled prompts. / Bun のコード分割でプロンプト実行が壊れることがある。
+  postPatch = ''
+    substituteInPlace packages/cli/script/build.ts \
+      --replace-fail 'splitting: true' 'splitting: false'
+  '';
 
   nativeBuildInputs = [
     bun
@@ -138,7 +122,8 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postConfigure
   '';
 
-  env.MODELS_DEV_API_JSON = "${models-dev}/dist/_api.json";
+  env.NODE_OPTIONS = "--max-old-space-size=4096";
+  env.OPENCODE_MODELS_SNAPSHOT = "${models-dev}/dist/_api.json";
   env.OPENCODE_DISABLE_MODELS_FETCH = true;
   env.OPENCODE_VERSION = finalAttrs.version;
   env.OPENCODE_CHANNEL = "prod";
@@ -146,9 +131,9 @@ stdenv.mkDerivation (finalAttrs: {
   buildPhase = ''
     runHook preBuild
 
-    cd ./packages/opencode
-    bun --bun ./script/build.ts --single --skip-install
-    bun --bun ./script/schema.ts config.json tui.json
+    cd ./packages/cli
+    bun --bun ./script/build.ts --single --skip-install --skip-ripgrep --skip-web-ui
+    bun --bun ../schema/script/config-schema.ts config.json
     substituteInPlace config.json \
       --replace-fail "https://models.dev/model-schema.json" \
                      "file://$out/share/model-schema.json"
@@ -159,7 +144,7 @@ stdenv.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 dist/opencode-*/bin/opencode $out/bin/opencode
+    install -Dm755 dist/cli-*/bin/opencode $out/bin/opencode
     wrapProgram $out/bin/opencode \
      --prefix PATH : ${
        lib.makeBinPath (
@@ -171,6 +156,7 @@ stdenv.mkDerivation (finalAttrs: {
          ]
        )
      } \
+    ${lib.optionalString stdenv.hostPlatform.isLinux "--prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ wayland ]}"} \
     --set OPENCODE_DISABLE_AUTOUPDATE true \
     --run '
       # NOTE: Once this workaround is removed we should switch back to using
@@ -193,8 +179,8 @@ stdenv.mkDerivation (finalAttrs: {
 
     install -Dm644 ${models-dev.jsonschema} $out/share/model-schema.json
     install -Dm644 config.json $out/share/config.json
-    install -Dm644 tui.json $out/share/tui.json
-    install -Dm644 ../web/public/theme.json $out/share/theme.json
+    install -Dm644 ../../services/site/public/tui.json $out/share/tui.json
+    install -Dm644 ../../services/site/public/v1/docs/theme.json $out/share/theme.json
 
     runHook postInstall
   '';
@@ -204,9 +190,11 @@ stdenv.mkDerivation (finalAttrs: {
       codesign --force --sign - $out/bin/.opencode-wrapped
     ''
     + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
+      for shell in bash zsh fish; do
+        $out/bin/opencode --completions "$shell" > "completion.$shell"
+      done
       installShellCompletion --cmd opencode \
-        --bash <($out/bin/opencode completion) \
-        --zsh <(SHELL=/bin/zsh $out/bin/opencode completion)
+        --bash completion.bash --zsh completion.zsh --fish completion.fish
     '';
 
   dontStrip = true;

@@ -249,7 +249,7 @@
             claude-code = final.callPackage ./pkgs/claude-code { };
 
             # opencode package (pinned; built with nixpkgs-opencode for newer build deps) / opencode パッケージ
-            opencode = (import inputs.nixpkgs-opencode { system = final.stdenv.hostPlatform.system; }).callPackage ./pkgs/opencode { };
+            opencode = (import inputs.nixpkgs-opencode { system = final.stdenv.hostPlatform.system; }).callPackage ./pkgs/opencode { inherit (final) bun; };
 
             # rtk package / rtk パッケージ
             rtk = final.callPackage ./pkgs/rtk {
