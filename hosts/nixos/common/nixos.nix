@@ -135,6 +135,7 @@ in
   # Cover Japanese fonts, programmer fonts, and emoji. / 日本語・プログラミング・絵文字を網羅。
   fonts = {
     packages = with pkgs; [
+      inter
       plemoljp
       rictydiminished-with-firacode
       noto-fonts-cjk-serif
@@ -154,8 +155,8 @@ in
     fontDir.enable = true;
     fontconfig = {
       defaultFonts = {
-        serif = [ "PlemolJP" "Noto Serif CJK JP" "Noto Color Emoji" "Twitter Color Emoji" ];
-        sansSerif = [ "PlemolJP" "Noto Sans CJK JP" "Noto Color Emoji" "Twitter Color Emoji" ];
+        serif = [ "Noto Serif CJK JP" "Noto Color Emoji" "Twitter Color Emoji" ];
+        sansSerif = [ "Inter" "Noto Sans CJK JP" "Noto Color Emoji" "Twitter Color Emoji" ];
         monospace = [ "RictyDiminished-Regular" "PlemolJP Console" "JetBrainsMono Nerd Font" "Noto Color Emoji" "Twitter Color Emoji" ];
         emoji = [ "Noto Color Emoji" "Twitter Color Emoji" ];
       };
