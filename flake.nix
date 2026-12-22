@@ -276,6 +276,13 @@
 
             # Herdr AI agent multiplexer package / Herdr AI エージェントマルチプレクサパッケージ
             herdr = final.callPackage ./pkgs/herdr { };
+            # Herdr v2 core runtime and native GPUI desktop app / Herdr v2 コアランタイムとネイティブ GPUI デスクトップアプリ
+            herdr-core = final.callPackage ./pkgs/herdr-core { };
+            herdr-app =
+              let
+                pkg = final.callPackage ./pkgs/herdr-app { };
+              in
+              if final.stdenv.hostPlatform.isLinux then capDrop [ "herdr-app" ] pkg else pkg;
 
             # Herdr workflow plugins / Herdr ワークフロープラグイン
             herdr-reviewr-plugin = final.callPackage ./pkgs/herdr-reviewr-plugin { };
@@ -851,6 +858,7 @@
           hunk = pkgs.hunk;
           opencode = pkgs.opencode;
           herdr = pkgs.herdr;
+          herdr-core = pkgs.herdr-core;
           herdr-reviewr-plugin = pkgs.herdr-reviewr-plugin;
           herdr-annotate-plugin = pkgs.herdr-annotate-plugin;
           herdr-auto-title-plugin = pkgs.herdr-auto-title-plugin;
@@ -863,6 +871,8 @@
           brave = pkgs.brave;
         } // pkgs.lib.optionalAttrs (pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.orca-ide) {
           orca-ide = pkgs.orca-ide;
+        } // pkgs.lib.optionalAttrs (pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.herdr-app) {
+          herdr-app = pkgs.herdr-app;
         };
         formatter = pkgs.nixpkgs-fmt;
       }

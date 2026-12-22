@@ -2,6 +2,7 @@
 
 let
   bladebroSupported = lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.bladebro;
+  herdrAppSupported = lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.herdr-app;
   herdrConfig = { soundEnabled }:
     ''
       onboarding = false
@@ -9,6 +10,12 @@ let
       # Create tabs unnamed so Auto Title can name them. / タブを無名で作成し、Auto Title に名前を付けさせる。
       [ui]
       prompt_new_tab_name = false
+      sidebar_width = 32
+      sidebar_max_width = 44
+      status_indicators = "symbols"
+      agent_panel_sort = "priority"
+      show_agent_labels_on_pane_borders = true
+      hide_tab_bar_when_single_tab = true
 
       [ui.sound]
       enabled = ${lib.boolToString soundEnabled}
@@ -24,11 +31,33 @@ let
       kitty_graphics = true
 
       [ui.sidebar.agents]
-      row_gap = 0
+      row_gap = 1
       rows = [
-        ["state_icon", "agent", "$title"],
-        ["$provider", "$limit"],
-        ["$context"],
+        [
+          "state_icon",
+          { token = "agent", fg = "#cba6f7", bold = true },
+          { token = "$title", fg = "#cdd6f4", bold = true },
+        ],
+        [
+          { token = "$provider", fg = "#89b4fa" },
+          { token = "$limit", fg = "#f9e2af" },
+        ],
+        [
+          { token = "$context", dim = true },
+        ],
+      ]
+
+      [ui.sidebar.spaces]
+      row_gap = 1
+      rows = [
+        [
+          "state_icon",
+          { token = "workspace", fg = "#cdd6f4", bold = true },
+        ],
+        [
+          { token = "branch", fg = "#a6e3a1", dim = true },
+          "git_status",
+        ],
       ]
 
       [keys]
@@ -244,12 +273,16 @@ in
     [
       hunk
       herdr
+      herdr-core
       herdrSound
       pi
       worktrunk
     ]
     ++ lib.optionals bladebroSupported [
       bladebro
+    ]
+    ++ lib.optionals herdrAppSupported [
+      herdr-app
     ];
 
   home.file = lib.mkMerge [
