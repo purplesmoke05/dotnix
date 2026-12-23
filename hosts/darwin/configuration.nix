@@ -8,6 +8,13 @@
   # Nix daemon updates / Nix デーモン更新
   nix.package = pkgs.nix;
 
+  # Automatic Nix garbage collection and store optimisation / Nix の自動 GC とストア最適化
+  nix.gc = {
+    automatic = true;
+    options = "--delete-older-than 7d";
+  };
+  nix.optimise.automatic = true;
+
   nix.settings = {
     substituters = [
       "https://cache.nixos.org"
