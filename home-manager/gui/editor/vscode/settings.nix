@@ -78,8 +78,12 @@
       terminal = {
         autoApprove = {
           command = true;
+          rtk = true;
         };
       };
+    };
+    viewSessions = {
+      orientation = "stacked";
     };
   };
   cursor = {

@@ -122,7 +122,7 @@
     "experimental": {
       "asyncTokenization": false
     },
-    "fontFamily": "Ricty Diminished, Menlo, Monaco, 'Courier New', monospace",
+    "fontFamily": "JetBrainsMono Nerd Font, PlemolJP Console, Ricty Diminished, Menlo, Monaco, 'Courier New', monospace",
     "formatOnSave": true,
     "guides": {
       "bracketPairs": true
@@ -440,5 +440,10 @@
       "alwaysShowHeaderActions": true
     }
   },
-  "editor.fontFamily": "JetBrainsMono Nerd Font, PlemolJP Console, Ricty Diminished, Menlo, Monaco, 'Courier New', monospace"
+  "workbench.iconTheme": "catppuccin-mocha",
+  "chat.tools.terminal.autoApprove": {
+    "command": true,
+    "rtk": true
+  },
+  "chat.viewSessions.orientation": "stacked"
 }

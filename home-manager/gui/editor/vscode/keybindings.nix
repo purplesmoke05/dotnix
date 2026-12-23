@@ -954,6 +954,11 @@
       key = "ctrl+q";
     }
     {
+      command = "workbench.action.toggleSidebarVisibility";
+      key = "ctrl+q";
+      when = "explorerViewletFocus";
+    }
+    {
       command = "-workbench.action.quit";
       key = "ctrl+q";
     }
@@ -1086,6 +1091,11 @@
     {
       command = "workbench.action.chat.openInSidebar";
       key = "ctrl+]";
+    }
+    {
+      command = "workbench.action.toggleAuxiliaryBar";
+      key = "ctrl+]";
+      when = "auxiliaryBarFocus";
     }
     {
       command = "workbench.action.togglePanel";
@@ -1286,5 +1296,64 @@
     {
       command = "explorer.newFile";
       key = "ctrl+u n";
+    }
+    {
+      command = "workbench.scm.action.focusNextResourceGroup";
+      key = "ctrl+x v";
+    }
+    {
+      command = "-workbench.action.showCommands";
+      key = "f1";
+    }
+    {
+      command = "workbench.action.compareEditor.nextChange";
+      key = "f1";
+      when = "textCompareEditorVisible && activeEditor != 'multiDiffEditor'";
+    }
+    {
+      command = "multiDiffEditor.goToNextChange";
+      key = "f1";
+      when = "activeEditor == 'multiDiffEditor'";
+    }
+    {
+      command = "workbench.action.compareEditor.previousChange";
+      key = "f2";
+      when = "textCompareEditorVisible && activeEditor != 'multiDiffEditor'";
+    }
+    {
+      command = "multiDiffEditor.goToPreviousChange";
+      key = "f2";
+      when = "activeEditor == 'multiDiffEditor'";
+    }
+    {
+      command = "-list.find";
+      key = "f3";
+      when = "listFocus && listSupportsFind";
+    }
+    {
+      command = "-editor.action.nextMatchFindAction";
+      key = "f3";
+      when = "editorFocus";
+    }
+    {
+      args = { commands = [ "list.focusDown" "list.selectAndPreserveFocus" ]; };
+      command = "runCommands";
+      key = "f3";
+      when = "listFocus && !inputFocus && !inQuickOpen || textCompareEditorVisible && !listFocus && !inQuickOpen && !commentEditorFocused";
+    }
+    {
+      command = "workbench.scm.action.focusNextResourceGroup";
+      key = "f3";
+      when = "focusedView == 'workbench.scm' && inputFocus || activeViewlet == 'workbench.view.scm' && sideBarFocus && inputFocus";
+    }
+    {
+      args = { commands = [ "list.focusUp" "list.selectAndPreserveFocus" ]; };
+      command = "runCommands";
+      key = "f4";
+      when = "listFocus && !inputFocus && !inQuickOpen || textCompareEditorVisible && !listFocus && !inQuickOpen && !commentEditorFocused";
+    }
+    {
+      command = "git.viewChanges";
+      key = "ctrl+,";
     }
   ]
