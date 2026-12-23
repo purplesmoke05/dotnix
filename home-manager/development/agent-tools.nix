@@ -59,6 +59,13 @@ let
         ],
       ]
 
+      [ui.sidebar.agents.rows_by_agent]
+      copilot = [
+        ["state_icon", "agent", "terminal_title_stripped"],
+        ["workspace", "tab"],
+        ["state_text"],
+      ]
+
       [keys]
       focus_pane_up = "prefix+k"
       focus_pane_down = "prefix+j"
