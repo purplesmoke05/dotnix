@@ -1,5 +1,14 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  # Pi liveness checks in the e2e tests can match unrelated host processes on unsandboxed darwin builds. / サンドボックス外の darwin ビルドでは e2e テストの Pi 稼働判定が無関係なホストプロセスに反応するため skip する。
+  atuinPackage = pkgs.atuin.overrideAttrs (old: {
+    checkFlags = (old.checkFlags or [ ]) ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+      "--skip=a_diverged_copy_resumes_only_as_chosen::agent_4_Agent__Pi"
+      "--skip=a_session_gone_on_with_elsewhere_catches_up_where_it_came_from::agent_3_Agent__Pi"
+    ];
+  });
+in
 {
   # Add alternative CLI tools like zoxide and atuin
 
@@ -13,6 +22,7 @@
   # Enhanced shell history search
   programs.atuin = {
     enable = true;
+    package = atuinPackage;
     enableFishIntegration = false; # Explicitly disable fish integration handled by the module
     # Pass flags to `atuin init fish` command
     flags = [ "--disable-ctrl-r" "--disable-up-arrow" ];
