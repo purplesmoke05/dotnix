@@ -25,9 +25,9 @@
         # git.nix に対する変更案
         programs.git = {
           enable = true;
-          userName = "あなたの名前";
-          userEmail = "あなたのメールアドレス@example.com";
-          extraConfig = {
+          settings = {
+            user.name = "あなたの名前";
+            user.email = "あなたのメールアドレス@example.com";
             init.defaultBranch = "main";
             # core.editor = "nvim"; # 古い設定
             core.editor = "vim";   # Issue 分析に基づく新しい設定
