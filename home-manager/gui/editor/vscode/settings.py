@@ -1,6 +1,5 @@
 import json
 import os
-import shutil
 import platform
 import argparse
 from pathlib import Path
@@ -23,6 +22,19 @@ def get_vscode_settings_path() -> Optional[Path]:
 NIX_IDENTIFIER_PATTERN = r"^[a-zA-Z_][a-zA-Z0-9_'-]*$"
 # Nix reserved words that must be quoted even if they look like identifiers.
 NIX_RESERVED = {"if", "then", "else", "assert", "with", "let", "in", "rec", "inherit", "or"}
+AUTO_APPROVE_PATH = "chat.tools.terminal.autoApprove"
+
+
+# Command-line regexes can embed hosts and key paths, so they stay out of the repository. / コマンドラインの正規表現はホストや鍵のパスを含み得るため、リポジトリに入れない。
+def drop_command_line_approvals(value: Any, path: str = "") -> Any:
+    """Drop "/regex/" auto-approvals from dotted or nested settings."""
+    if not isinstance(value, dict):
+        return value
+    return {
+        key: drop_command_line_approvals(item, f"{path}.{key}" if path else key)
+        for key, item in value.items()
+        if not (path == AUTO_APPROVE_PATH and key.startswith("/"))
+    }
 
 
 def is_dottable_key(key: str) -> bool:
@@ -80,8 +92,7 @@ class SettingsConverter:
                     formatted_key = key  # Valid identifier
                 else:
                     # Not a valid identifier (e.g., "*", "123"), quote it.
-                    escaped_key = key.replace('\\\\', '\\\\\\\\').replace('"', '\\"').replace('${', '\\\\${')
-                    formatted_key = f'"{escaped_key}"'
+                    formatted_key = f'"{self._escape_string(key)}"'
 
             lines.append(f"{spaces}{formatted_key} = {formatted_value};")
         lines.append(f"{' ' * (indent-2)}}}")
@@ -194,8 +205,8 @@ def main():
     settings_source = Path(args.input) if args.input else get_vscode_settings_path()
     if settings_source and settings_source.exists():
         try:
-            shutil.copy2(settings_source, input_file)
-            os.chmod(input_file, 0o644)
+            settings = drop_command_line_approvals(json.loads(settings_source.read_text(encoding='utf-8')))
+            Path(input_file).write_text(json.dumps(settings, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
             print(f"Copied settings from VSCode: {settings_source}")
         except Exception as e:
             print(f"Error copying settings file: {e}")
