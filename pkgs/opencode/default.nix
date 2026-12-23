@@ -76,7 +76,11 @@ let
       # NOTE: Required else we get errors that our fixed-output derivation references store paths
       dontFixup = true;
 
-      outputHash = "sha256-fHHiEJEA9dMuxzTCOZ7NLkZB9eQesHupfhShyvEceVo=";
+      # The fetched tree differs between Linux and Darwin. / 取得されるツリーは Linux と Darwin で異なる。
+      outputHash =
+        if stdenv.hostPlatform.isDarwin
+        then "sha256-vABaoti3uxtA/mLr4G02RnFfWiSbdDRtzdPPnvTA7FI="
+        else "sha256-fHHiEJEA9dMuxzTCOZ7NLkZB9eQesHupfhShyvEceVo=";
       outputHashAlgo = "sha256";
       outputHashMode = "recursive";
     };
