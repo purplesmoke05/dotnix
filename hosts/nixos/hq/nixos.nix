@@ -181,6 +181,13 @@ in
     options = [ "defaults" "nofail" ];
   };
 
+  # Periodic SSD TRIM / 定期 SSD TRIM
+  # Run fstrim daily at 06:00 JST across mounted SSDs. / マウント済み SSD に毎朝 06:00 JST に fstrim を実行する。
+  services.fstrim = {
+    enable = true;
+    interval = "*-*-* 06:00:00";
+  };
+
   # DHCP server / DHCP サーバー
   # Disable DNS to avoid resolver conflicts. / DNS リゾルバとの競合を避けるため DNS は無効。
   services.dnsmasq = {
