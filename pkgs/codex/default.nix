@@ -9,40 +9,40 @@
 }:
 
 let
-  version = "0.179.0";
+  version = "0.180.0";
 
   platforms = {
     x86_64-linux = {
       artifact = "codex-x86_64-unknown-linux-musl.tar.gz";
-      sha256 = "sha256-i0ZdIchVR5g+K0x4n1wFB1t0b8/3zWdFW2VIHHjJPnQ=";
+      sha256 = "sha256-XnHQFKeY8VTwv1afeztYC2UG3cOYH62+jHlHybuOoAg=";
       hostArtifact = "codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz";
-      hostSha256 = "sha256-ONbu0Km9fHqtnQOMmpw7rTbt9mm5UjrsRyOr7xGzdjo=";
+      hostSha256 = "sha256-LejEbKGAlGIB4E4My9rcWVyFm5WkUwMQrge55qljbJg=";
       nativeBuildInputs = lib.filter (x: x != null) [ autoPatchelfHook makeWrapper ];
       buildInputs = lib.filter (x: x != null) [ stdenv.cc.cc.lib openssl zlib libcap ];
     };
 
     aarch64-linux = {
       artifact = "codex-aarch64-unknown-linux-musl.tar.gz";
-      sha256 = "sha256-gi163cjBlsthpuNKb1+Vu9imCTLDSHhOcNZTVYIJegQ=";
+      sha256 = "sha256-TtjojVQ/kPtdaVMD9znz7FClFc8djPBPbCTj1cm3QJw=";
       hostArtifact = "codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz";
-      hostSha256 = "sha256-fdZE+CSAoLRep+BZGypRU9MFLYST2VLvLb1NhWKyDTU=";
+      hostSha256 = "sha256-6L+GJInXZ/OHgH3f07HCxf1R7PujjZ/EMqNcg7klkOg=";
       nativeBuildInputs = lib.filter (x: x != null) [ autoPatchelfHook makeWrapper ];
       buildInputs = lib.filter (x: x != null) [ stdenv.cc.cc.lib openssl zlib libcap ];
     };
 
     x86_64-darwin = {
       artifact = "codex-x86_64-apple-darwin.tar.gz";
-      sha256 = "sha256-9fwZWU+BVJY8s/OOuf0fmML1KIpsfys6auW3aqsAEf8=";
+      sha256 = "sha256-UlTVaIgOpqjSVdtovUPY4x6SqZ6LSFFOI8XzIpqL65s=";
       hostArtifact = "codex-code-mode-host-x86_64-apple-darwin.tar.gz";
-      hostSha256 = "sha256-Pv/86Wpb/epTLe2Taw1iboK5mab1Gp3RPmzH2KW2dj0=";
+      hostSha256 = "sha256-+eUvOdPaCzyRXuuQjT6TA/KkIS0t81znzcmj4HWg5rY=";
       nativeBuildInputs = [ makeWrapper ];
     };
 
     aarch64-darwin = {
       artifact = "codex-aarch64-apple-darwin.tar.gz";
-      sha256 = "sha256-KE8rycVwNcIVAsy+xk/+4POxD4afhMY5ss+vY2yb+2A=";
+      sha256 = "sha256-gx1We8rpcXEMb46odtwlw4bSWx9MkUn61CHlBqta3oo=";
       hostArtifact = "codex-code-mode-host-aarch64-apple-darwin.tar.gz";
-      hostSha256 = "sha256-Rq4HmsI2L+CKodm1T8FOcskPeYankzZlpn8bH5Y7eDk=";
+      hostSha256 = "sha256-uNwgZ1v+55jnSSgv2v2nH7eowDRMgn4XrlG1Irl85gI=";
       nativeBuildInputs = [ makeWrapper ];
     };
   };
