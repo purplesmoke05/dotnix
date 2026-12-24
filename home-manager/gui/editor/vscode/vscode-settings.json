@@ -77,9 +77,13 @@
     "tools": {
       "terminal": {
         "autoApprove": {
-          "command": true
+          "command": true,
+          "rtk": true
         }
       }
+    },
+    "viewSessions": {
+      "orientation": "stacked"
     }
   },
   "cursor": {
@@ -439,11 +443,5 @@
     "view": {
       "alwaysShowHeaderActions": true
     }
-  },
-  "workbench.iconTheme": "catppuccin-mocha",
-  "chat.tools.terminal.autoApprove": {
-    "command": true,
-    "rtk": true
-  },
-  "chat.viewSessions.orientation": "stacked"
+  }
 }
