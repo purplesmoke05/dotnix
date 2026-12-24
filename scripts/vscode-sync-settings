@@ -3,4 +3,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-exec uv run python "$REPO_ROOT/home-manager/gui/editor/vscode/settings.py" "$@"
+uv run python "$REPO_ROOT/home-manager/gui/editor/vscode/settings.py" "$@"
+# Format the generated file to match the committed style. / 生成ファイルをコミット済みの書式に揃える。
+cd "$REPO_ROOT"
+nix fmt -- home-manager/gui/editor/vscode/settings.nix
