@@ -3170,6 +3170,30 @@ in
     };
   };
 
+  # Ironbar keeps the scripts of a removed bar running, so each time an output
+  # drops and returns, the new bar adds another set
+  # (https://github.com/JakeStanger/ironbar/issues/1645, still in 0.19.1). Restart
+  # it once the outputs are back. Remove this when nixpkgs has a fixed release.
+  wayland.windowManager.hyprland.extraConfig = ''
+    local stale_bars = false
+    local restart_pending = false
+    hl.on("monitor.removed", function()
+      stale_bars = true
+    end)
+    hl.on("monitor.added", function(monitor)
+      -- FALLBACK stands in while every output is off.
+      if not stale_bars or restart_pending or monitor.name == "FALLBACK" then
+        return
+      end
+      restart_pending = true
+      hl.timer(function()
+        stale_bars = false
+        restart_pending = false
+        hl.exec_cmd("${pkgs.systemd}/bin/systemctl --user try-restart ironbar.service")
+      end, { timeout = 5000, type = "oneshot" })
+    end)
+  '';
+
   systemd.user.services.ironbar-workspace-state = {
     Unit = {
       Description = "Ironbar workspace state updater";
