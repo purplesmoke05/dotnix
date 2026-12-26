@@ -45,7 +45,7 @@ in
     ./vicinae.nix
     ./ironbar.nix
     ./gtk.nix
-    ./wpaperd.nix
+    ./wallpaper.nix
     ./hypridle.nix
   ];
 

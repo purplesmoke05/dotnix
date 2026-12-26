@@ -236,6 +236,15 @@ let
   linkNixosArtwork = pool: item: ''
     link_file "${pool}" "${item.name}" "${item.source}"
   '';
+
+  rotateWallpaper = pkgs.writeShellApplication {
+    name = "rotate-wallpaper";
+    runtimeInputs = with pkgs; [ awww coreutils findutils ];
+    text = ''
+      image="$(find -L "$HOME/Pictures/Wallpapers/${defaultWallpaperPool}" -type f | shuf -n 1)"
+      awww img --transition-type fade "$image"
+    '';
+  };
 in
 {
   home.packages =
@@ -468,15 +477,24 @@ in
     find "$reviewDir" -depth -type d -empty -delete
   '';
 
-  services.wpaperd = {
-    enable = true;
-    settings = {
-      default = {
-        apply-shadow = false;
-        path = "~/Pictures/Wallpapers/${defaultWallpaperPool}";
-        sorting = "random";
-        duration = "30m";
-      };
+  services.awww.enable = true;
+
+  systemd.user.services.rotate-wallpaper = {
+    Unit = {
+      Description = "Show a random wallpaper";
+      After = [ "awww.service" ];
+      Requisite = [ "awww.service" ];
     };
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe rotateWallpaper;
+    };
+    Install.WantedBy = [ "awww.service" ];
+  };
+
+  systemd.user.timers.rotate-wallpaper = {
+    Unit.Description = "Change the wallpaper every 30 minutes";
+    Timer.OnUnitActiveSec = "30m";
+    Install.WantedBy = [ "timers.target" ];
   };
 }

@@ -490,13 +490,6 @@
               ];
             });
 
-            # wpaperd that frees a removed output's GL objects in that output's own context; 1.3.0 freed them in another output's context, which crashed it in Mesa whenever an output was re-added (every LG PBP switch-off). / 外れた出力の GL オブジェクトをその出力のコンテキストで解放する wpaperd。1.3.0 は別の出力のコンテキストで解放し、出力の付け直し（LG の PBP を切るたび）で Mesa の中で落ちていた。
-            wpaperd = prev.wpaperd.overrideAttrs (old: {
-              patches = (old.patches or [ ]) ++ [
-                ./pkgs/wpaperd/drop-renderer-in-own-context.patch
-              ];
-            });
-
             # FFmpeg 9.1 until nixpkgs ships it (NixOS/nixpkgs#590840). 9.1 fixes the FFmpeg CVEs published on 2026-11-09 ("FFmpeg through 9.0.2"). It is nixpkgs' own generic.nix with what that PR changes for 9.1: 9.1 already contains the openapv 1.1 fix and drops the OpenGL option. The version reads 9.1.0 so that hq can swap it in for 9.0.2 with replaceDependencies, which needs names of the same length. Remove it once nixpkgs has 9.1. / nixpkgs に入るまでの FFmpeg 9.1（NixOS/nixpkgs#590840）。2026-11-09 に公開された FFmpeg の CVE（「9.0.2 以下」）を直している。nixpkgs の generic.nix に、その PR が 9.1 で変える点（openapv 1.1 の修正は取り込み済み、OpenGL のオプションは廃止）だけを合わせる。版を 9.1.0 と書くのは、hq が replaceDependencies で 9.0.2 と差し替えるときに同じ長さの名前が要るため。nixpkgs が 9.1 になったら外す。
             ffmpeg-headless_9_1 = (final.callPackage "${prev.path}/pkgs/development/libraries/ffmpeg/generic.nix" {
               inherit (final.darwin) xcode;
