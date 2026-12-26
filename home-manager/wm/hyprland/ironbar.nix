@@ -342,6 +342,20 @@ let
       ];
     }
     {
+      # The same for the XanMod build of the kernel.
+      package = "linux-xanmod";
+      versionAtLeast = "6.7";
+      ids = [
+        "CVE-2019-3016"
+        "CVE-2019-3819"
+        "CVE-2019-3887"
+        "CVE-2020-27815"
+        "CVE-2021-20194"
+        "CVE-2021-3564"
+        "CVE-2022-38096"
+      ];
+    }
+    {
       # Only affects the AArch64 stack protector. These hosts are x86_64.
       package = "gcc";
       version = "16.2.0";
@@ -434,15 +448,16 @@ let
   # SBOM entries that sbomnix leaves without a CPE get one by name. sbomnix
   # only finds metadata for nixpkgs attributes, so fixed builds swapped in by
   # replaceDependencies (hq-private-nix modules/security-swaps.nix), 32-bit
-  # builds and secondary interpreters such as python312 are otherwise never
-  # matched. Vendor and product come from nixpkgs' own metadata.
+  # builds, secondary interpreters such as python312 and a kernel from another
+  # nixpkgs revision are otherwise never matched. Vendor and product come from
+  # nixpkgs' own metadata.
   vulnStatusCpeByName = lib.listToAttrs (map
     (pkg:
       let
         c = pkg.meta.identifiers.cpeParts;
       in
       lib.nameValuePair pkg.pname "cpe:2.3:${c.part}:${c.vendor}:${c.product}:{version}:${c.update or "*"}:*:*:*:*:*:*")
-    [ pkgs.python3 pkgs.git pkgs.rsync pkgs.openssl pkgs.unbound pkgs.go ]);
+    [ pkgs.python3 pkgs.git pkgs.rsync pkgs.openssl pkgs.unbound pkgs.go pkgs.linuxKernel.kernels.linux_xanmod_latest ]);
   vulnStatusJudgeConfig = pkgs.writeText "nix-vuln-status-judge.json" (builtins.toJSON {
     cpeByName = vulnStatusCpeByName;
     families = [
