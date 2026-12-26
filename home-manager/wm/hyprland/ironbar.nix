@@ -1501,6 +1501,8 @@ let
         '
       '';
     });
+  # Every run reads all processes on the host, and each bar runs its own copy, so
+  # these labels poll slowly.
   codexProcessCountScript = mkProcessCountScript "ironbar-codex-process-count" [
     ".codex-real"
     "codex"
@@ -1534,7 +1536,7 @@ let
                 type = "label";
                 name = "codex-count";
                 class = "ai-process-count";
-                label = "{{3000:${codexProcessCountScript}}}";
+                label = "{{15000:${codexProcessCountScript}}}";
               }
             ];
           }
@@ -1553,7 +1555,7 @@ let
                 type = "label";
                 name = "claude-count";
                 class = "ai-process-count";
-                label = "{{3000:${claudeProcessCountScript}}}";
+                label = "{{15000:${claudeProcessCountScript}}}";
               }
             ];
           }
@@ -1647,7 +1649,7 @@ let
     name = "cpu";
     icon = "";
     script = cpuUsageScript;
-    interval = 1000;
+    interval = 3000;
   };
   memoryModule = mkValueModule {
     name = "memory";
@@ -1822,7 +1824,7 @@ let
                 type = "button";
                 name = "keep-awake-toggle";
                 class = "power-action";
-                label = "{{1000:${keepAwakeScript} status-label}}";
+                label = "{{2000:${keepAwakeScript} status-label}}";
                 on_click = "!${keepAwakeScript} toggle";
               }
               {
