@@ -33,6 +33,7 @@ in
       Description = "Hypridle idle handler for Hyprland";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
+      X-Restart-Triggers = [ "${config.xdg.configFile."hypr/hypridle.conf".source}" ];
     };
     Service = {
       ExecStart = "${pkgs.hypridle}/bin/hypridle --config ${hypridleConfigPath}";
