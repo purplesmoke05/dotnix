@@ -32,7 +32,7 @@
   # Works with networkd, but per-interface settings are recommended. / networkd でも利用可能だが、個別設定と併用推奨。
   # networking.useDHCP = lib.mkDefault true;
   # networking.interfaces.enp4s0.useDHCP = lib.mkDefault true;
-  networking.interfaces.wlp5s0.useDHCP = lib.mkDefault true;
+  # networking.interfaces.wlp5s0.useDHCP = lib.mkDefault true; # Managed by NetworkManager; avoids dual dhcpcd IPv6 RA route churn.
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
